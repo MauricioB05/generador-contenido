@@ -65,7 +65,13 @@ Reglas:
 - No generes contenido ofensivo, engañoso ni discriminatorio.
 - Responde únicamente con el contenido pedido, sin explicaciones, notas ni texto en otro idioma."""
 
-PATRON_HASHTAG = re.compile(r"#\w+")
+# Solo letras del español, números y guion bajo (evita caracteres de otros alfabetos)
+PATRON_HASHTAG = re.compile(r"#[A-Za-z0-9_ÁÉÍÓÚÜÑáéíóúüñ]+")
+
+# Alfabetos ajenos al español: chino, japonés, coreano, cirílico y árabe
+PATRON_OTROS_ALFABETOS = re.compile(
+    r"[\u0400-\u04FF\u0600-\u06FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF]"
+)
 
 
 def limpiar_contenido(bruto: ContenidoGenerado, guia: dict) -> ContenidoGenerado | None:
@@ -74,14 +80,19 @@ def limpiar_contenido(bruto: ContenidoGenerado, guia: dict) -> ContenidoGenerado
     subtitulos = [s.strip() for s in bruto.subtitulos if s.strip()]
     ideas = [i.strip() for i in bruto.ideas if i.strip()]
 
+    # Rechazar si hay caracteres de otros alfabetos en subtítulos o ideas
+    for texto in subtitulos + ideas:
+        if PATRON_OTROS_ALFABETOS.search(texto):
+            return None
+
     # Descartar subtítulos que superen el límite de la red social
     subtitulos = [s for s in subtitulos if len(s) <= guia["limite"]]
 
-    # Extraer solo palabras con # (descarta cualquier texto extra) y quitar repetidos
+    # Extraer solo hashtags válidos (descarta texto extra y caracteres extraños) y quitar repetidos
     hashtags = []
     for texto in bruto.hashtags:
         for hashtag in PATRON_HASHTAG.findall(texto):
-            if hashtag.lower() not in [h.lower() for h in hashtags]:
+            if len(hashtag) > 2 and hashtag.lower() not in [h.lower() for h in hashtags]:
                 hashtags.append(hashtag)
 
     if len(subtitulos) < 3 or len(ideas) < 3 or len(hashtags) < 3:
