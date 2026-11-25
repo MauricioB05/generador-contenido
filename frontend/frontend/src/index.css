@@ -1,0 +1,32 @@
+:root {
+  --tinta: #16181d;
+  --texto: #3d414b;
+  --suave: #6b7080;
+  --borde: #e4e5e9;
+  --borde-fuerte: #c9ccd4;
+  --fondo: #f7f7f8;
+  --blanco: #ffffff;
+  --acento: #c2410c;
+  --acento-oscuro: #9a3412;
+  --radio: 12px;
+  --fuente: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fuente-marca: "Instrument Serif", Georgia, serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--fuente);
+  color: var(--texto);
+  background: var(--fondo);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+textarea {
+  font: inherit;
+}

@@ -1,45 +1,36 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import Formulario from './components/Formulario'
+import Resultados from './components/Resultados'
 import './App.css'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
-const REDES = ['Instagram', 'Facebook', 'TikTok', 'X', 'LinkedIn']
-const TONOS = ['Cercano', 'Profesional', 'Divertido', 'Inspirador']
-
-function BotonCopiar({ texto }) {
-  const [copiado, setCopiado] = useState(false)
-
-  const copiar = async () => {
-    await navigator.clipboard.writeText(texto)
-    setCopiado(true)
-    setTimeout(() => setCopiado(false), 1500)
-  }
-
-  return (
-    <button type="button" className="boton-copiar" onClick={copiar}>
-      {copiado ? '✓ Copiado' : 'Copiar'}
-    </button>
-  )
-}
 
 function App() {
-  const [descripcion, setDescripcion] = useState('')
-  const [redSocial, setRedSocial] = useState('Instagram')
-  const [tono, setTono] = useState('Cercano')
+  const [solicitud, setSolicitud] = useState({
+    descripcion: '',
+    red_social: 'Instagram',
+    tono: 'Cercano',
+  })
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
   const [resultado, setResultado] = useState(null)
 
-  const generar = async (evento) => {
-    evento.preventDefault()
+  // En celular, al llegar un resultado nuevo, bajar automáticamente hasta él
+  useEffect(() => {
+    if (resultado && window.innerWidth <= 860) {
+      document.getElementById('resultados')?.scrollIntoView({ behavior: 'smooth' })
+    }
+  }, [resultado])
+
+  const generar = async () => {
     setCargando(true)
     setError('')
-    setResultado(null)
 
     try {
       const respuesta = await fetch(`${API_URL}/generar`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ descripcion, red_social: redSocial, tono }),
+        body: JSON.stringify(solicitud),
       })
       const datos = await respuesta.json()
 
@@ -48,11 +39,13 @@ function App() {
           typeof datos.detail === 'string' ? datos.detail : 'Revisa los datos ingresados.'
         )
       }
-      setResultado(datos)
+      // Se guarda la red social usada para que la vista previa no cambie si el usuario
+      // modifica el formulario después de generar
+      setResultado({ ...datos, id: Date.now(), red_social: solicitud.red_social })
     } catch (err) {
       setError(
         err.message === 'Failed to fetch'
-          ? 'No se pudo conectar con el servidor. ¿Está encendido el backend?'
+          ? 'No se pudo conectar con el servidor. Verifica que el backend esté encendido.'
           : err.message
       )
     } finally {
@@ -60,102 +53,31 @@ function App() {
     }
   }
 
-  const textoValido = descripcion.trim().length >= 5
-
   return (
-    <main className="contenedor">
-      <header>
-        <h1>Generador de Contenido con IA</h1>
-        <p className="subtitulo">
-          Describe tu negocio y obtén subtítulos, ideas y hashtags listos para publicar.
-        </p>
+    <div className="app">
+      <header className="barra">
+        <div className="marca">
+          <span className="marca-logo">Vitrina</span>
+          <span className="marca-etiqueta">Prototipo académico</span>
+        </div>
+        <p className="barra-lema">Contenido para tus redes sociales, listo en minutos.</p>
       </header>
 
-      <form className="tarjeta formulario" onSubmit={generar}>
-        <label htmlFor="descripcion">¿De qué es tu negocio o publicación?</label>
-        <textarea
-          id="descripcion"
-          rows={4}
-          maxLength={500}
-          value={descripcion}
-          onChange={(e) => setDescripcion(e.target.value)}
-          placeholder="Ej: Panadería artesanal en Barranquilla, hoy tenemos pan de queso recién horneado"
+      <main className="disposicion">
+        <Formulario
+          solicitud={solicitud}
+          onCambio={setSolicitud}
+          onGenerar={generar}
+          cargando={cargando}
         />
-        <span className="contador">{descripcion.length}/500</span>
-
-        <div className="fila">
-          <div className="campo">
-            <label htmlFor="red">Red social</label>
-            <select id="red" value={redSocial} onChange={(e) => setRedSocial(e.target.value)}>
-              {REDES.map((red) => (
-                <option key={red}>{red}</option>
-              ))}
-            </select>
-          </div>
-          <div className="campo">
-            <label htmlFor="tono">Tono</label>
-            <select id="tono" value={tono} onChange={(e) => setTono(e.target.value)}>
-              {TONOS.map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <button type="submit" className="boton-principal" disabled={!textoValido || cargando}>
-          {cargando ? 'Generando…' : '✨ Generar contenido'}
-        </button>
-      </form>
-
-      {error && <div className="alerta">{error}</div>}
-
-      {resultado && (
-        <section>
-          <div className="tarjeta">
-            <h2>📝 Subtítulos</h2>
-            {resultado.contenido.subtitulos.map((subtitulo, i) => (
-              <div key={i} className="item">
-                <p>{subtitulo}</p>
-                <div className="item-pie">
-                  <span className="contador">{subtitulo.length} caracteres</span>
-                  <BotonCopiar texto={subtitulo} />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="tarjeta">
-            <h2>💡 Ideas de contenido</h2>
-            {resultado.contenido.ideas.map((idea, i) => (
-              <div key={i} className="item">
-                <p>{idea}</p>
-                <div className="item-pie">
-                  <span />
-                  <BotonCopiar texto={idea} />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="tarjeta">
-            <div className="titulo-con-boton">
-              <h2># Hashtags</h2>
-              <BotonCopiar texto={resultado.contenido.hashtags.join(' ')} />
-            </div>
-            <div className="hashtags">
-              {resultado.contenido.hashtags.map((hashtag, i) => (
-                <span key={i} className="hashtag">{hashtag}</span>
-              ))}
-            </div>
-          </div>
-
-          <p className="metadatos">
-            Generado con {resultado.modelo} en {resultado.tiempo_segundos} s · Este contenido fue
-            generado por IA, revísalo antes de publicar.
-          </p>
-        </section>
-      )}
-    </main>
+        <Resultados
+          resultado={resultado}
+          cargando={cargando}
+          error={error}
+          onRegenerar={generar}
+        />
+      </main>
+    </div>
   )
 }
 
