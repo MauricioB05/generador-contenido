@@ -1,6 +1,7 @@
 import csv
 import io
 import time
+import os
 from collections import Counter
 from statistics import mean
 from typing import Literal
@@ -15,9 +16,13 @@ from ia import generar_contenido
 
 app = FastAPI(title="Generador de Contenido con IA")
 
+ORIGENES_PERMITIDOS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+if os.getenv("FRONTEND_URL"):
+    ORIGENES_PERMITIDOS.append(os.getenv("FRONTEND_URL").rstrip("/"))
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=ORIGENES_PERMITIDOS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -72,9 +77,15 @@ def generar(solicitud: SolicitudContenido):
 
     return {"contenido": contenido, "modelo": modelo, "tiempo_segundos": tiempo}
 
+def verificar_token(token: str):
+    """En producción, /metricas solo responde con el token correcto."""
+    esperado = os.getenv("METRICAS_TOKEN")
+    if esperado and token != esperado:
+        raise HTTPException(status_code=401, detail="No autorizado")
 
 @app.get("/metricas")
-def metricas():
+def metricas(token: str = ""):
+    verificar_token(token)
     with SesionLocal() as sesion:
         registros = sesion.scalars(select(RegistroGeneracion)).all()
 
@@ -99,7 +110,8 @@ def metricas():
 
 
 @app.get("/metricas/csv")
-def metricas_csv():
+def metricas_csv(token: str = ""):
+    verificar_token(token)
     with SesionLocal() as sesion:
         registros = sesion.scalars(select(RegistroGeneracion)).all()
 

@@ -10,6 +10,13 @@ load_dotenv()
 # En desarrollo se usa un archivo SQLite; al desplegar se puede cambiar por PostgreSQL
 URL_BD = os.getenv("DATABASE_URL", "sqlite:///./metricas.db")
 
+# Render entrega la URL como postgres:// o postgresql://; SQLAlchemy necesita saber qué conector usar
+if URL_BD.startswith("postgres://"):
+    URL_BD = URL_BD.replace("postgres://", "postgresql+psycopg://", 1)
+elif URL_BD.startswith("postgresql://"):
+    URL_BD = URL_BD.replace("postgresql://", "postgresql+psycopg://", 1)
+    
+
 motor = create_engine(
     URL_BD,
     connect_args={"check_same_thread": False} if URL_BD.startswith("sqlite") else {},
